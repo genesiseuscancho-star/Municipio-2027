@@ -1,0 +1,255 @@
+{
+  "entities": {
+    "AuthorizedAdmin": {
+      "title": "AuthorizedAdmin",
+      "description": "Authorized representative email allowed to access the private Municipio Escolar admin panel.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "roleLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "roleLabel", "addedBy", "createdAt"]
+    },
+    "NewsItem": {
+      "title": "NewsItem",
+      "description": "Official school news, announcements, notices, and campaign broadcasts.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["noticia", "comunicado", "aviso", "campana"] },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "content": { "type": "string", "minLength": 5, "maxLength": 5000 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "publishedDate": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "authorRole": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "isFeatured": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "summary", "content", "imageUrl", "publishedDate", "authorRole", "isFeatured", "isDemo", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ActivityItem": {
+      "title": "ActivityItem",
+      "description": "Scheduled school calendar activity, contest, meeting, sports or cultural event.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["evento", "concurso", "reunion", "deportiva", "cultural"] },
+        "date": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "time": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "isFeatured": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "date", "time", "location", "description", "isFeatured", "isDemo", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CouncilMember": {
+      "title": "CouncilMember",
+      "description": "Representative profile card for Municipio Escolar members.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "role": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "responsibilities": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "photoUrl": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "displayOrder": { "type": "number" },
+        "isDemo": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "role", "responsibilities", "photoUrl", "displayOrder", "isDemo", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ProjectItem": {
+      "title": "ProjectItem",
+      "description": "School project, campaign, and transparency progress initiative.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["solidaria", "ambiental", "convivencia", "integracion", "infraestructura", "academica"] },
+        "description": { "type": "string", "minLength": 5, "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["planificado", "en_ejecucion", "completado"] },
+        "progress": { "type": "number" },
+        "impactSummary": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "isCampaign": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "description", "status", "progress", "impactSummary", "imageUrl", "isCampaign", "isDemo", "createdBy", "createdAt", "updatedAt"]
+    },
+    "GalleryPhoto": {
+      "title": "GalleryPhoto",
+      "description": "Photographic record of school activities, campaigns, and events.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["actividades", "eventos", "campanas", "concursos", "momentos"] },
+        "caption": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "dateLabel": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "isDemo": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "caption", "imageUrl", "dateLabel", "isDemo", "createdBy", "createdAt", "updatedAt"]
+    },
+    "PollItem": {
+      "title": "PollItem",
+      "description": "Student poll with selectable options and result visibility control.",
+      "type": "object",
+      "properties": {
+        "question": { "type": "string", "minLength": 5, "maxLength": 240 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "options": { "type": "array" },
+        "isActive": { "type": "boolean" },
+        "resultsPublished": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["question", "description", "options", "isActive", "resultsPublished", "isDemo", "createdBy", "createdAt", "updatedAt"]
+    },
+    "PollVote": {
+      "title": "PollVote",
+      "description": "Anonymous student vote record linked to an active poll.",
+      "type": "object",
+      "properties": {
+        "pollId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "optionIndex": { "type": "number" },
+        "voterToken": { "type": "string", "minLength": 8, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pollId", "optionIndex", "voterToken", "createdAt"]
+    },
+    "SuggestionItem": {
+      "title": "SuggestionItem",
+      "description": "Private student suggestion submitted via the suggestion box.",
+      "type": "object",
+      "properties": {
+        "studentName": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "gradeSection": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "category": { "type": "string", "enum": ["convivencia", "infraestructura", "deportes_cultura", "medio_ambiente", "academico", "otro"] },
+        "description": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "trackingCode": { "type": "string", "minLength": 6, "maxLength": 24, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["recibido", "en_revision", "en_proceso", "completado"] },
+        "adminResponse": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentName", "gradeSection", "category", "description", "trackingCode", "status", "adminResponse", "createdAt", "updatedAt"]
+    },
+    "InquiryItem": {
+      "title": "InquiryItem",
+      "description": "Private student inquiry submitted to Municipio Escolar.",
+      "type": "object",
+      "properties": {
+        "studentName": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "gradeSection": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "question": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "trackingCode": { "type": "string", "minLength": 6, "maxLength": 24, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["recibido", "en_revision", "respondido"] },
+        "adminResponse": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentName", "gradeSection", "subject", "question", "trackingCode", "status", "adminResponse", "createdAt", "updatedAt"]
+    },
+    "ProposalTracking": {
+      "title": "ProposalTracking",
+      "description": "PII-free tracking status record accessible by private tracking code.",
+      "type": "object",
+      "properties": {
+        "trackingCode": { "type": "string", "minLength": 6, "maxLength": 24, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recordType": { "type": "string", "enum": ["sugerencia", "consulta"] },
+        "categoryOrSubject": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "status": { "type": "string", "enum": ["recibido", "en_revision", "en_proceso", "respondido", "completado"] },
+        "publicNote": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["trackingCode", "recordType", "categoryOrSubject", "status", "publicNote", "createdAt", "updatedAt"]
+    },
+    "InstitutionalSettings": {
+      "title": "InstitutionalSettings",
+      "description": "Editable institutional contact channels and visual notice banner.",
+      "type": "object",
+      "properties": {
+        "institutionalEmail": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "instagramUrl": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "facebookUrl": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "tiktokUrl": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "officeLocation": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "officeHours": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "announcementBanner": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["institutionalEmail", "instagramUrl", "facebookUrl", "tiktokUrl", "officeLocation", "officeHours", "announcementBanner", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/authorizedAdmins/{emailKey}": {
+      "schema": { "$ref": "#/entities/AuthorizedAdmin" },
+      "description": "Authorized admin accounts for Municipio Escolar."
+    },
+    "/news/{newsId}": {
+      "schema": { "$ref": "#/entities/NewsItem" },
+      "description": "Public school news and official communications."
+    },
+    "/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityItem" },
+      "description": "Public school calendar activities and events."
+    },
+    "/members/{memberId}": {
+      "schema": { "$ref": "#/entities/CouncilMember" },
+      "description": "Public profiles of Municipio Escolar representatives."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ProjectItem" },
+      "description": "Public campaigns, projects, and transparency progress."
+    },
+    "/gallery/{photoId}": {
+      "schema": { "$ref": "#/entities/GalleryPhoto" },
+      "description": "Public school event and activity photo gallery."
+    },
+    "/polls/{pollId}": {
+      "schema": { "$ref": "#/entities/PollItem" },
+      "description": "Student polls managed by the council."
+    },
+    "/pollVotes/{voteId}": {
+      "schema": { "$ref": "#/entities/PollVote" },
+      "description": "Student vote tallies for active polls without PII."
+    },
+    "/suggestions/{suggestionId}": {
+      "schema": { "$ref": "#/entities/SuggestionItem" },
+      "description": "Private student suggestions readable only by authorized admins."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/InquiryItem" },
+      "description": "Private student inquiries readable only by authorized admins."
+    },
+    "/proposalTracking/{trackingCode}": {
+      "schema": { "$ref": "#/entities/ProposalTracking" },
+      "description": "PII-free tracking record readable by exact tracking code."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/InstitutionalSettings" },
+      "description": "Editable institutional contact details and announcement banner."
+    }
+  }
+}

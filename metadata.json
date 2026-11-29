@@ -1,0 +1,6 @@
+{
+  "name": "Municipio Escolar — Colegio Fe y Alegría 32",
+  "description": "Plataforma digital institucional del Municipio Escolar del Colegio Fe y Alegría 32: noticias, calendario de actividades, buzón de sugerencias, seguimiento de propuestas, encuestas, campañas y transparencia.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

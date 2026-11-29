@@ -1,0 +1,434 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function hasVerifiedEmail() {
+      return isVerifiedUser() && request.auth.token.email is string && request.auth.token.email.size() >= 5;
+    }
+
+    function emailKey(email) {
+      return email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    function isAdmin() {
+      return hasVerifiedEmail() && (
+        request.auth.token.email == 'genesiseuscate@gmail.com' ||
+        exists(/databases/$(database)/documents/authorizedAdmins/$(emailKey(request.auth.token.email)))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAuthorizedAdmin(data) {
+      return data.keys().hasAll(['email', 'displayName', 'roleLabel', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'roleLabel', 'addedBy', 'createdAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.roleLabel is string && data.roleLabel.size() >= 1 && data.roleLabel.size() <= 80 &&
+        data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNews(data) {
+      return data.keys().hasAll(['title', 'category', 'summary', 'content', 'imageUrl', 'publishedDate', 'authorRole', 'isFeatured', 'isDemo', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'category', 'summary', 'content', 'imageUrl', 'publishedDate', 'authorRole', 'isFeatured', 'isDemo', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
+        data.category in ['noticia', 'comunicado', 'aviso', 'campana'] &&
+        data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 400 &&
+        data.content is string && data.content.size() >= 5 && data.content.size() <= 5000 &&
+        data.imageUrl is string && data.imageUrl.size() <= 600 &&
+        data.publishedDate is string && data.publishedDate.size() >= 4 && data.publishedDate.size() <= 30 &&
+        data.authorRole is string && data.authorRole.size() >= 2 && data.authorRole.size() <= 100 &&
+        data.isFeatured is bool &&
+        data.isDemo is bool &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll(['title', 'category', 'date', 'time', 'location', 'description', 'isFeatured', 'isDemo', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'category', 'date', 'time', 'location', 'description', 'isFeatured', 'isDemo', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
+        data.category in ['evento', 'concurso', 'reunion', 'deportiva', 'cultural'] &&
+        data.date is string && data.date.size() >= 4 && data.date.size() <= 30 &&
+        data.time is string && data.time.size() >= 1 && data.time.size() <= 30 &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 140 &&
+        data.description is string && data.description.size() >= 5 && data.description.size() <= 2000 &&
+        data.isFeatured is bool &&
+        data.isDemo is bool &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data) {
+      return data.keys().hasAll(['fullName', 'role', 'responsibilities', 'photoUrl', 'displayOrder', 'isDemo', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['fullName', 'role', 'responsibilities', 'photoUrl', 'displayOrder', 'isDemo', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.role is string && data.role.size() >= 2 && data.role.size() <= 120 &&
+        data.responsibilities is string && data.responsibilities.size() >= 5 && data.responsibilities.size() <= 1000 &&
+        data.photoUrl is string && data.photoUrl.size() <= 600 &&
+        data.displayOrder is number && data.displayOrder >= 0 && data.displayOrder <= 100 &&
+        data.isDemo is bool &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['title', 'category', 'description', 'status', 'progress', 'impactSummary', 'imageUrl', 'isCampaign', 'isDemo', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'category', 'description', 'status', 'progress', 'impactSummary', 'imageUrl', 'isCampaign', 'isDemo', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
+        data.category in ['solidaria', 'ambiental', 'convivencia', 'integracion', 'infraestructura', 'academica'] &&
+        data.description is string && data.description.size() >= 5 && data.description.size() <= 3000 &&
+        data.status in ['planificado', 'en_ejecucion', 'completado'] &&
+        data.progress is number && data.progress >= 0 && data.progress <= 100 &&
+        data.impactSummary is string && data.impactSummary.size() <= 500 &&
+        data.imageUrl is string && data.imageUrl.size() <= 600 &&
+        data.isCampaign is bool &&
+        data.isDemo is bool &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGalleryPhoto(data) {
+      return data.keys().hasAll(['title', 'category', 'caption', 'imageUrl', 'dateLabel', 'isDemo', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'category', 'caption', 'imageUrl', 'dateLabel', 'isDemo', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.category in ['actividades', 'eventos', 'campanas', 'concursos', 'momentos'] &&
+        data.caption is string && data.caption.size() <= 400 &&
+        data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 600 &&
+        data.dateLabel is string && data.dateLabel.size() >= 2 && data.dateLabel.size() <= 40 &&
+        data.isDemo is bool &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPoll(data) {
+      return data.keys().hasAll(['question', 'description', 'options', 'isActive', 'resultsPublished', 'isDemo', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['question', 'description', 'options', 'isActive', 'resultsPublished', 'isDemo', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.question is string && data.question.size() >= 5 && data.question.size() <= 240 &&
+        data.description is string && data.description.size() <= 500 &&
+        data.options is list && data.options.size() >= 2 && data.options.size() <= 6 &&
+        data.options[0] is string && data.options[0].size() >= 1 && data.options[0].size() <= 120 &&
+        data.options[1] is string && data.options[1].size() >= 1 && data.options[1].size() <= 120 &&
+        data.isActive is bool &&
+        data.resultsPublished is bool &&
+        data.isDemo is bool &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPollVote(data) {
+      return data.keys().hasAll(['pollId', 'optionIndex', 'voterToken', 'createdAt']) &&
+        data.keys().hasOnly(['pollId', 'optionIndex', 'voterToken', 'createdAt']) &&
+        isValidId(data.pollId) &&
+        data.optionIndex is int && data.optionIndex >= 0 && data.optionIndex <= 5 &&
+        isValidId(data.voterToken) && data.voterToken.size() >= 8 && data.voterToken.size() <= 80 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSuggestion(data) {
+      return data.keys().hasAll(['studentName', 'gradeSection', 'category', 'description', 'trackingCode', 'status', 'adminResponse', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['studentName', 'gradeSection', 'category', 'description', 'trackingCode', 'status', 'adminResponse', 'createdAt', 'updatedAt']) &&
+        data.studentName is string && data.studentName.size() <= 100 &&
+        data.gradeSection is string && data.gradeSection.size() <= 40 &&
+        data.category in ['convivencia', 'infraestructura', 'deportes_cultura', 'medio_ambiente', 'academico', 'otro'] &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 2000 &&
+        isValidId(data.trackingCode) && data.trackingCode.size() >= 6 && data.trackingCode.size() <= 24 &&
+        data.status in ['recibido', 'en_revision', 'en_proceso', 'completado'] &&
+        data.adminResponse is string && data.adminResponse.size() <= 1500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['studentName', 'gradeSection', 'subject', 'question', 'trackingCode', 'status', 'adminResponse', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['studentName', 'gradeSection', 'subject', 'question', 'trackingCode', 'status', 'adminResponse', 'createdAt', 'updatedAt']) &&
+        data.studentName is string && data.studentName.size() <= 100 &&
+        data.gradeSection is string && data.gradeSection.size() <= 40 &&
+        data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 140 &&
+        data.question is string && data.question.size() >= 10 && data.question.size() <= 2000 &&
+        isValidId(data.trackingCode) && data.trackingCode.size() >= 6 && data.trackingCode.size() <= 24 &&
+        data.status in ['recibido', 'en_revision', 'respondido'] &&
+        data.adminResponse is string && data.adminResponse.size() <= 1500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProposalTracking(data) {
+      return data.keys().hasAll(['trackingCode', 'recordType', 'categoryOrSubject', 'status', 'publicNote', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['trackingCode', 'recordType', 'categoryOrSubject', 'status', 'publicNote', 'createdAt', 'updatedAt']) &&
+        isValidId(data.trackingCode) && data.trackingCode.size() >= 6 && data.trackingCode.size() <= 24 &&
+        data.recordType in ['sugerencia', 'consulta'] &&
+        data.categoryOrSubject is string && data.categoryOrSubject.size() >= 2 && data.categoryOrSubject.size() <= 140 &&
+        data.status in ['recibido', 'en_revision', 'en_proceso', 'respondido', 'completado'] &&
+        data.publicNote is string && data.publicNote.size() <= 1500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['institutionalEmail', 'instagramUrl', 'facebookUrl', 'tiktokUrl', 'officeLocation', 'officeHours', 'announcementBanner', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['institutionalEmail', 'instagramUrl', 'facebookUrl', 'tiktokUrl', 'officeLocation', 'officeHours', 'announcementBanner', 'updatedBy', 'updatedAt']) &&
+        data.institutionalEmail is string && data.institutionalEmail.size() >= 5 && data.institutionalEmail.size() <= 120 &&
+        data.instagramUrl is string && data.instagramUrl.size() <= 240 &&
+        data.facebookUrl is string && data.facebookUrl.size() <= 240 &&
+        data.tiktokUrl is string && data.tiktokUrl.size() <= 240 &&
+        data.officeLocation is string && data.officeLocation.size() <= 160 &&
+        data.officeHours is string && data.officeHours.size() <= 160 &&
+        data.announcementBanner is string && data.announcementBanner.size() <= 240 &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Connection Probe ---
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // --- Authorized Admins ---
+    match /authorizedAdmins/{emailKeyDoc} {
+      allow get: if isAdmin() && isValidId(emailKeyDoc);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(emailKeyDoc) &&
+        isValidAuthorizedAdmin(incoming()) &&
+        incoming().addedBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(emailKeyDoc) &&
+        isValidAuthorizedAdmin(incoming()) &&
+        incoming().email == existing().email &&
+        incoming().addedBy == existing().addedBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'roleLabel']);
+      allow delete: if isAdmin() && isValidId(emailKeyDoc);
+    }
+
+    // --- News & Communications ---
+    match /news/{newsId} {
+      allow get: if isValidId(newsId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(newsId) &&
+        isValidNews(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(newsId) &&
+        isValidNews(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'summary', 'content', 'imageUrl', 'publishedDate', 'authorRole', 'isFeatured', 'isDemo', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(newsId);
+    }
+
+    // --- Calendar Activities ---
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(activityId) &&
+        isValidActivity(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(activityId) &&
+        isValidActivity(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'date', 'time', 'location', 'description', 'isFeatured', 'isDemo', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(activityId);
+    }
+
+    // --- Municipio Escolar Representatives ---
+    match /members/{memberId} {
+      allow get: if isValidId(memberId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(memberId) &&
+        isValidMember(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(memberId) &&
+        isValidMember(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'role', 'responsibilities', 'photoUrl', 'displayOrder', 'isDemo', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(memberId);
+    }
+
+    // --- Projects & Campaigns ---
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(projectId) &&
+        isValidProject(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(projectId) &&
+        isValidProject(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'description', 'status', 'progress', 'impactSummary', 'imageUrl', 'isCampaign', 'isDemo', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(projectId);
+    }
+
+    // --- Gallery Photos ---
+    match /gallery/{photoId} {
+      allow get: if isValidId(photoId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(photoId) &&
+        isValidGalleryPhoto(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(photoId) &&
+        isValidGalleryPhoto(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'caption', 'imageUrl', 'dateLabel', 'isDemo', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(photoId);
+    }
+
+    // --- Student Polls ---
+    match /polls/{pollId} {
+      allow get: if isValidId(pollId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(pollId) &&
+        isValidPoll(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(pollId) &&
+        isValidPoll(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['question', 'description', 'options', 'isActive', 'resultsPublished', 'isDemo', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(pollId);
+    }
+
+    // --- Poll Votes ---
+    match /pollVotes/{voteId} {
+      allow get: if isValidId(voteId);
+      allow list: if true;
+      allow create: if isValidId(voteId) &&
+        isValidPollVote(incoming()) &&
+        incoming().createdAt == request.time &&
+        voteId == (incoming().pollId + '_' + incoming().voterToken) &&
+        exists(/databases/$(database)/documents/polls/$(incoming().pollId)) &&
+        get(/databases/$(database)/documents/polls/$(incoming().pollId)).data.isActive == true &&
+        incoming().optionIndex < get(/databases/$(database)/documents/polls/$(incoming().pollId)).data.options.size();
+      allow update, delete: if isAdmin() && isValidId(voteId);
+    }
+
+    // --- Private Suggestions (No Public Read) ---
+    match /suggestions/{suggestionId} {
+      allow get: if isAdmin() && isValidId(suggestionId);
+      allow list: if isAdmin();
+      allow create: if isValidId(suggestionId) &&
+        isValidSuggestion(incoming()) &&
+        incoming().status == 'recibido' &&
+        incoming().adminResponse == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(suggestionId) &&
+        isValidSuggestion(incoming()) &&
+        incoming().trackingCode == existing().trackingCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminResponse', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(suggestionId);
+    }
+
+    // --- Private Student Inquiries (No Public Read) ---
+    match /inquiries/{inquiryId} {
+      allow get: if isAdmin() && isValidId(inquiryId);
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId) &&
+        isValidInquiry(incoming()) &&
+        incoming().status == 'recibido' &&
+        incoming().adminResponse == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(inquiryId) &&
+        isValidInquiry(incoming()) &&
+        incoming().trackingCode == existing().trackingCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminResponse', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+
+    // --- PII-Free Proposal & Inquiry Tracking (Get by exact code only; List Admin-only) ---
+    match /proposalTracking/{trackingCode} {
+      allow get: if isValidId(trackingCode);
+      allow list: if isAdmin();
+      allow create: if isValidId(trackingCode) &&
+        isValidProposalTracking(incoming()) &&
+        incoming().trackingCode == trackingCode &&
+        incoming().status == 'recibido' &&
+        incoming().publicNote == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(trackingCode) &&
+        isValidProposalTracking(incoming()) &&
+        incoming().trackingCode == existing().trackingCode &&
+        incoming().recordType == existing().recordType &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'publicNote', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(trackingCode);
+    }
+
+    // --- Institutional Contact & Banner Settings ---
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'institutional';
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(settingId) && settingId == 'institutional' &&
+        isValidSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(settingId) && settingId == 'institutional' &&
+        isValidSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['institutionalEmail', 'instagramUrl', 'facebookUrl', 'tiktokUrl', 'officeLocation', 'officeHours', 'announcementBanner', 'updatedBy', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+  }
+}
